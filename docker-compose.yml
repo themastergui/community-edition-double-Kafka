@@ -1,0 +1,145 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for Lenses HQ
+  postgres:
+    image: postgres:15
+    hostname: postgres
+    container_name: postgres
+    environment:
+      POSTGRES_USER: lenses
+      POSTGRES_PASSWORD: lenses
+      POSTGRES_DB: hq
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - lenses-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lenses"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Lenses HQ
+  lenses-hq:
+    image: lensesio/lenses-hq:6.0.12
+    hostname: lenses-hq
+    container_name: lenses-hq
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "9991:9991"
+    environment:
+      ACCEPT_EULA: "true"
+    volumes:
+      - ./hq-config.yaml:/config.yaml:ro
+    networks:
+      - lenses-network
+    healthcheck:
+      test: ["CMD", "lenses-hq", "is-up", "lenses-hq:9991"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  # First Kafka Cluster (fast-data-dev)
+  kafka-cluster-1:
+    image: lensesio/fast-data-dev:latest
+    hostname: kafka-cluster-1
+    container_name: kafka-cluster-1
+    ports:
+      - 3030:3030     # Landoop UI
+      - 8081:8081     # Schema Registry
+      - 8082:8082     # Schema Registry UI
+      - 8083:8083     # Kafka Connect
+      - 9092:9092     # Kafka broker
+    environment:
+      ADV_HOST: "kafka-cluster-1"
+      BROKER_PORT: 9092
+      REGISTRY_PORT: 8081
+      REST_PORT: 8082
+      CONNECT_PORT: 8083
+      WEB_PORT: 3030
+      RUNTESTS: 0
+      FORWARDLOGS: 0
+      SAMPLEDATA: 1
+    networks:
+      - lenses-network
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server kafka-cluster-1:9092 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Lenses Agent for Cluster 1
+  lenses-agent-1:
+    image: lensesio/lenses-agent:6.0.7
+    hostname: lenses-agent-1
+    container_name: lenses-agent-1
+    depends_on:
+      lenses-hq:
+        condition: service_healthy
+    volumes:
+      - ./agent-1-provisioning.yaml:/data/provisioning/provisioning.yaml:ro
+      - ./agent-lenses.conf:/data/lenses.conf:ro
+ #  volumes:
+ #    - ./agent-1-provisioning.yaml:/etc/lenses/provisioning.yaml:ro
+ #    - ./agent-lenses.conf:/etc/lenses/lenses.conf:ro
+    networks:
+      - lenses-network
+
+  # Second Kafka Cluster (fast-data-dev)
+  kafka-cluster-2:
+    image: lensesio/fast-data-dev:latest
+    hostname: kafka-cluster-2
+    container_name: kafka-cluster-2
+    ports:
+      - 3031:3030     # Landoop UI
+      - 8091:8081     # Schema Registry
+      - 8092:8082     # Schema Registry UI
+      - 8093:8083     # Kafka Connect
+      - 9093:9092     # Kafka broker
+    environment:
+      ADV_HOST: "kafka-cluster-2"
+      BROKER_PORT: 9092
+      REGISTRY_PORT: 8081
+      REST_PORT: 8082
+      CONNECT_PORT: 8083
+      WEB_PORT: 3030
+      RUNTESTS: 0
+      FORWARDLOGS: 0
+      SAMPLEDATA: 1
+    networks:
+      - lenses-network
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server kafka-cluster-2:9092 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Lenses Agent for Cluster 2
+  lenses-agent-2:
+    image: lensesio/lenses-agent:6.0.7
+    hostname: lenses-agent-2
+    container_name: lenses-agent-2
+    depends_on:
+      lenses-hq:
+        condition: service_healthy
+    volumes:
+      - ./agent-2-provisioning.yaml:/data/provisioning/provisioning.yaml:ro
+      - ./agent-lenses.conf:/data/lenses.conf:ro
+#    volumes:
+#      - ./agent-2-provisioning.yaml:/etc/lenses/provisioning.yaml:ro
+#      - ./agent-lenses.conf:/etc/lenses/lenses.conf:ro
+    networks:
+      - lenses-network
+
+volumes:
+  postgres-data:
+
+networks:
+  lenses-network:
+    driver: bridge

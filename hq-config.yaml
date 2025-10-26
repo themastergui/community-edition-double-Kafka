@@ -1,0 +1,34 @@
+# ACCEPT THE LENSES EULA
+license:
+  acceptEULA: true
+  key: license_key_2SFZ0BesCNu6NFv0-EOSIvY22ChSzNWXa5nSds2l4z3y7aBgRPKCVnaeMlS57hHNVboR2kKaQ8Mtv1LFt0MPBBACGhDT5If8PmTraUM5xXLz4MYv
+
+# Database configuration
+database:
+  host: postgres:5432
+  username: lenses
+  password: lenses
+  database: hq
+
+# Authentication - Basic Auth (change password in production!)
+auth:
+  administrators:
+   - admin
+  users:
+   - username: admin
+     password: $2a$10$MDQmRSfaqmhMHhuhGk8V2eTkVe1nDibF8ckagCINKH/8St8oXfeg.
+
+# Server configuration
+server:
+  port: 9991
+
+http:
+  address: :9991
+  # Otherwise TLS might be required:
+  secureSessionCookies: false
+
+logger:
+  mode: text
+
+agents:
+  address: :10000

@@ -1,0 +1,51 @@
+kafka:
+  - name: kafka
+    version: 1
+    tags: ['kafka', 'dev', 'cluster-2']
+    configuration:
+      kafkaBootstrapServers:
+        value: [PLAINTEXT://kafka-cluster-2:9092]
+      protocol:
+        value: PLAINTEXT
+      metricsType:
+        value: JMX
+      metricsPort:
+        value: 9581
+
+confluentSchemaRegistry:
+  - name: schema-registry
+    version: 1
+    tags: [ 'dev' ]
+    configuration:
+      schemaRegistryUrls:
+        value: [http://kafka-cluster-2:8081]
+      metricsType:
+        value: JMX
+      metricsPort:
+        value: 9582
+
+connect:
+  - name: dev 
+    version: 1
+    tags: [ 'dev' ]
+    configuration:
+      workers:
+        value: [http://kafka-cluster-2:8083]
+      aes256Key:
+        value: 0123456789abcdef0123456789abcdef
+      metricsType:
+        value: JMX
+      metricsPort:
+        value: 9584
+
+lensesHq:
+  - name: lenses-hq
+    version: 1
+    tags: ['hq']
+    configuration:
+      server:
+        value: lenses-hq
+      port:
+        value: 10000
+      agentKey:
+        value: agent_key_QjvzLCeyX1f1NAf7_OntZt0skcq6wEgCAmFmyk4QKUwRJFKyE 
